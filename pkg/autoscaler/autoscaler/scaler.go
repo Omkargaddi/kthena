@@ -76,7 +76,7 @@ func (autoscaler *Autoscaler) Scale(ctx context.Context, podLister listerv1.PodL
 		MinReplicas:                   autoscaler.Meta.Config.MinReplicas,
 		MaxReplicas:                   autoscaler.Meta.Config.MaxReplicas,
 		CurrentReplicas:               currentInstancesCount,
-		TolerancePercent:              autoscalePolicy.Spec.TolerancePercent,
+		TolerancePercent:              autoscalePolicy.Spec.EffectiveTolerancePercent(),
 		MetricTargets:                 autoscaler.Collector.MetricTargets,
 		UnreadyInstancesCountByMetric: unreadyInstancesCountByMetric,
 		ReadyInstancesMetrics:         readyInstancesMetrics,

@@ -175,7 +175,7 @@ type PluginSpec struct {
 	// Type indicates plugin category. For now, only BuiltIn is supported.
 	// +kubebuilder:default=BuiltIn
 	// +kubebuilder:validation:Enum={BuiltIn}
-	Type PluginType `json:"type"`
+	Type PluginType `json:"type,omitzero"`
 	// Config is an opaque JSON blob interpreted by the plugin implementation.
 	// +optional
 	Config *apiextensionsv1.JSON `json:"config,omitempty"`
@@ -218,7 +218,7 @@ type RolloutStrategy struct {
 	//
 	// +kubebuilder:default=ServingGroupRollingUpdate
 	// +kubebuilder:validation:Enum={ServingGroupRollingUpdate,RoleRollingUpdate}
-	Type RolloutStrategyType `json:"type"`
+	Type RolloutStrategyType `json:"type,omitzero"`
 
 	// UpdateMethod selects how outdated ServingGroups or Roles are moved to the desired revision.
 	// Supported values are Recreate (default) and InPlace.
@@ -272,7 +272,7 @@ type EvictionStrategySpec struct {
 	//
 	// +kubebuilder:default=ServingGroup
 	// +kubebuilder:validation:Enum={ServingGroup,Role}
-	ProtectionLevel ProtectionLevelType `json:"protectionLevel"`
+	ProtectionLevel ProtectionLevelType `json:"protectionLevel,omitzero"`
 
 	// MinAvailable defines the minimum number of available ServingGroup instances.
 	// It is used only when protectionLevel is ServingGroup.

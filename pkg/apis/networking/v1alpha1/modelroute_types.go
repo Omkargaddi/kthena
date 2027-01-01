@@ -140,7 +140,7 @@ type RateLimit struct {
 	// Unit is the time unit for the rate limit.
 	// +kubebuilder:default=second
 	// +kubebuilder:validation:Enum=second;minute;hour;day;month
-	Unit RateLimitUnit `json:"unit"`
+	Unit RateLimitUnit `json:"unit,omitzero"`
 	// Global contains configuration for global rate limiting using distributed storage.
 	// If this field is set, global rate limiting will be used; otherwise, local rate limiting will be used.
 	// +optional

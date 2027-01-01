@@ -20,6 +20,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/utils/ptr"
 )
 
 // AutoscalingPolicySpec defines the desired state of AutoscalingPolicy.
@@ -32,11 +33,12 @@ type AutoscalingPolicySpec struct {
 	// TolerancePercent defines the percentage of deviation tolerated before scaling actions are triggered.
 	// current_replicas represents the current number of instances, while target_replicas represents the expected number of instances calculated from monitoring metrics.
 	// Scaling operations are performed only when |current_replicas - target_replicas| >= current_replicas * TolerancePercent / 100.
+	// If omitted, it defaults to 10. Set it to 0 to disable the tolerance band.
 	// +optional
 	// +kubebuilder:validation:Minimum=0
 	// +kubebuilder:validation:Maximum=100
 	// +kubebuilder:default=10
-	TolerancePercent int32 `json:"tolerancePercent"`
+	TolerancePercent *int32 `json:"tolerancePercent,omitempty"`
 	// Metrics defines the list of metrics used to evaluate scaling decisions.
 	// This is the default metric list applied to scalable units. For
 	// DisaggregatedTarget, role-level metrics override this list for that role.
@@ -60,6 +62,11 @@ type AutoscalingPolicySpec struct {
 	// single ModelServing that uses disaggregated serving.
 	// +optional
 	DisaggregatedTarget *DisaggregatedTarget `json:"disaggregatedTarget,omitempty"`
+}
+
+// EffectiveTolerancePercent returns the configured tolerance or the API default when omitted.
+func (s *AutoscalingPolicySpec) EffectiveTolerancePercent() int32 {
+	return ptr.Deref(s.TolerancePercent, 10)
 }
 
 // AutoscalingPolicyMetric defines a metric and its target value for scaling decisions.

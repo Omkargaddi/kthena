@@ -27,15 +27,14 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/volcano-sh/kthena/client-go/clientset/versioned"
 	networkingv1alpha1 "github.com/volcano-sh/kthena/pkg/apis/networking/v1alpha1"
 	workloadv1alpha1 "github.com/volcano-sh/kthena/pkg/apis/workload/v1alpha1"
 	"helm.sh/helm/v3/pkg/chart"
 	"helm.sh/helm/v3/pkg/engine"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"k8s.io/apimachinery/pkg/runtime"
 	utilyaml "k8s.io/apimachinery/pkg/util/yaml"
+	"k8s.io/client-go/dynamic"
 	"sigs.k8s.io/yaml"
 	yamlv3 "sigs.k8s.io/yaml/goyaml.v3"
 )
@@ -287,10 +286,9 @@ func applyResources(resources []*unstructured.Unstructured) error {
 		return fmt.Errorf("failed to load kubeconfig: %v", err)
 	}
 
-	// Create kthena client
-	client, err := versioned.NewForConfig(config)
+	client, err := dynamic.NewForConfig(config)
 	if err != nil {
-		return fmt.Errorf("failed to create kthena client: %v", err)
+		return fmt.Errorf("failed to create Kubernetes client: %w", err)
 	}
 
 	ctx := context.Background()
@@ -307,9 +305,8 @@ func applyResources(resources []*unstructured.Unstructured) error {
 		}
 		fmt.Println()
 
-		// Apply based on resource type
 		if err := applyKthenaResource(ctx, client, obj); err != nil {
-			return fmt.Errorf("failed to apply %s %s: %v", gvk.Kind, resourceName, err)
+			return fmt.Errorf("failed to apply %s %s: %w", gvk.Kind, resourceName, err)
 		}
 
 		fmt.Printf("  ✓ Applied successfully\n")
@@ -319,81 +316,29 @@ func applyResources(resources []*unstructured.Unstructured) error {
 	return nil
 }
 
-func applyKthenaResource(ctx context.Context, client versioned.Interface, obj *unstructured.Unstructured) error {
-	gvk := obj.GetObjectKind().GroupVersionKind()
-	resourceName := obj.GetName()
-	resourceNamespace := obj.GetNamespace()
-
-	// Convert unstructured to the appropriate typed resource
-	switch gvk.Kind {
-	case "ModelServing":
-		fmt.Printf("  Creating ModelServing: %s in namespace %s\n", resourceName, resourceNamespace)
-		modelServing := &workloadv1alpha1.ModelServing{}
-		err := runtime.DefaultUnstructuredConverter.FromUnstructured(obj.Object, modelServing)
-		if err != nil {
-			return fmt.Errorf("failed to convert unstructured object to ModelServing: %v", err)
-		}
-
-		_, err = client.WorkloadV1alpha1().ModelServings(resourceNamespace).Create(ctx, modelServing, metav1.CreateOptions{})
-		if err != nil {
-			return fmt.Errorf("failed to create ModelServing: %v", err)
-		}
-
-	case "ModelBooster":
-		fmt.Printf("  Creating ModelBooster: %s in namespace %s\n", resourceName, resourceNamespace)
-		model := &workloadv1alpha1.ModelBooster{}
-		err := runtime.DefaultUnstructuredConverter.FromUnstructured(obj.Object, model)
-		if err != nil {
-			return fmt.Errorf("failed to convert unstructured object to ModelBooster: %v", err)
-		}
-
-		_, err = client.WorkloadV1alpha1().ModelBoosters(resourceNamespace).Create(ctx, model, metav1.CreateOptions{})
-		if err != nil {
-			return fmt.Errorf("failed to create ModelBooster: %v", err)
-		}
-
-	case "AutoscalingPolicy":
-		fmt.Printf("  Creating AutoscalingPolicy: %s in namespace %s\n", resourceName, resourceNamespace)
-		policy := &workloadv1alpha1.AutoscalingPolicy{}
-		err := runtime.DefaultUnstructuredConverter.FromUnstructured(obj.Object, policy)
-		if err != nil {
-			return fmt.Errorf("failed to convert unstructured object to AutoscalingPolicy: %v", err)
-		}
-
-		_, err = client.WorkloadV1alpha1().AutoscalingPolicies(resourceNamespace).Create(ctx, policy, metav1.CreateOptions{})
-		if err != nil {
-			return fmt.Errorf("failed to create AutoscalingPolicy: %v", err)
-		}
-
-	case "ModelRoute":
-		fmt.Printf("  Creating ModelRoute: %s in namespace %s\n", resourceName, resourceNamespace)
-		modelRoute := &networkingv1alpha1.ModelRoute{}
-		err := runtime.DefaultUnstructuredConverter.FromUnstructured(obj.Object, modelRoute)
-		if err != nil {
-			return fmt.Errorf("failed to convert unstructured object to ModelRoute: %v", err)
-		}
-
-		_, err = client.NetworkingV1alpha1().ModelRoutes(resourceNamespace).Create(ctx, modelRoute, metav1.CreateOptions{})
-		if err != nil {
-			return fmt.Errorf("failed to create ModelRoute: %v", err)
-		}
-
-	case "ModelServer":
-		fmt.Printf("  Creating ModelServer: %s in namespace %s\n", resourceName, resourceNamespace)
-		modelServer := &networkingv1alpha1.ModelServer{}
-		err := runtime.DefaultUnstructuredConverter.FromUnstructured(obj.Object, modelServer)
-		if err != nil {
-			return fmt.Errorf("failed to convert unstructured object to ModelServer: %v", err)
-		}
-
-		_, err = client.NetworkingV1alpha1().ModelServers(resourceNamespace).Create(ctx, modelServer, metav1.CreateOptions{})
-		if err != nil {
-			return fmt.Errorf("failed to create ModelServer: %v", err)
-		}
-
+func applyKthenaResource(ctx context.Context, client dynamic.Interface, obj *unstructured.Unstructured) error {
+	gvk := obj.GroupVersionKind()
+	var resource string
+	switch gvk {
+	case workloadv1alpha1.SchemeGroupVersion.WithKind("ModelServing"):
+		resource = "modelservings"
+	case workloadv1alpha1.SchemeGroupVersion.WithKind("ModelBooster"):
+		resource = "modelboosters"
+	case workloadv1alpha1.SchemeGroupVersion.WithKind("AutoscalingPolicy"):
+		resource = "autoscalingpolicies"
+	case networkingv1alpha1.SchemeGroupVersion.WithKind("ModelRoute"):
+		resource = "modelroutes"
+	case networkingv1alpha1.SchemeGroupVersion.WithKind("ModelServer"):
+		resource = "modelservers"
 	default:
 		return fmt.Errorf("unsupported resource type: %s", gvk.Kind)
 	}
 
+	// Preserve which fields were supplied so Kubernetes can default omissions and validate explicit values.
+	fmt.Printf("  Creating %s: %s in namespace %s\n", gvk.Kind, obj.GetName(), obj.GetNamespace())
+	_, err := client.Resource(gvk.GroupVersion().WithResource(resource)).Namespace(obj.GetNamespace()).Create(ctx, obj, metav1.CreateOptions{})
+	if err != nil {
+		return fmt.Errorf("failed to create %s: %w", gvk.Kind, err)
+	}
 	return nil
 }

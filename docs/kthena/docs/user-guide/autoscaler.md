@@ -27,7 +27,7 @@ The [`AutoscalingPolicy`](../reference/crd/workload.serving.volcano.sh.md#autosc
 When a direct pod scrape yields `NaN`, `+Inf`, or `-Inf` for a configured metric, the autoscaler treats that pod's value for that metric as missing. It applies the existing missing-data behavior to the recommendation and can still use finite values from the other pods.
 
 #### Tolerance Configuration
-- **tolerancePercent**: Defines the tolerance range around the target value before scaling actions are triggered
+- **tolerancePercent** sets the tolerance range around the target value. It defaults to 10%. Set `tolerancePercent: 0` to disable the tolerance band.
 - **Purpose**: Prevents frequent scaling (thrashing) due to minor metric fluctuations
 - *Example*: With `tolerancePercent: 10` and a target value of 10.0, scaling occurs only if the actual metric value exceeds 11.0 (target + 10%) or falls below 9.0 (target - 10%)
 

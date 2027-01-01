@@ -31,6 +31,7 @@ type AutoscalingPolicySpecApplyConfiguration struct {
 	// TolerancePercent defines the percentage of deviation tolerated before scaling actions are triggered.
 	// current_replicas represents the current number of instances, while target_replicas represents the expected number of instances calculated from monitoring metrics.
 	// Scaling operations are performed only when |current_replicas - target_replicas| >= current_replicas * TolerancePercent / 100.
+	// If omitted, it defaults to 10. Set it to 0 to disable the tolerance band.
 	TolerancePercent *int32 `json:"tolerancePercent,omitempty"`
 	// Metrics defines the list of metrics used to evaluate scaling decisions.
 	// This is the default metric list applied to scalable units. For
